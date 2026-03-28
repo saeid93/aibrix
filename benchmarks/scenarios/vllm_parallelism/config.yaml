@@ -1,0 +1,73 @@
+# vLLM Parallelism & Serving Config Research Benchmark
+# Default configuration file
+#
+# This file can be used as a template. Override values via CLI flags
+# or environment variables.
+
+# Hardware budget
+hardware:
+  total_gpus: 8
+  gpu_memory_gb: 80.0          # A100-80G
+  inter_node_bw_gbps: 25.0     # InfiniBand
+  intra_node_bw_gbps: 600.0    # NVLink
+
+# Model specification
+model: llama-70b
+
+# Suites to run (vllm_parallelism, distserve, sarathi, seesaw)
+suites:
+  - vllm_parallelism
+  - distserve
+  - sarathi
+  - seesaw
+
+# Sweep limits (null = no limit)
+max_configs_per_suite: null
+
+# Pipeline stages to execute
+stages:
+  - generate
+  - workload
+  # - benchmark    # uncomment when vLLM endpoint is available
+  # - analyze      # requires benchmark results
+  - manifests
+
+# Runner configuration (for benchmark stage)
+runner:
+  endpoint: http://localhost:8000
+  model_name: ${MODEL_NAME:-default}
+  streaming: true
+  max_concurrent: 256
+  timeout_s: 300.0
+  warmup_requests: 10
+
+# Dataset configuration
+datasets:
+  dir: ./datasets
+  # Pre-download these datasets before running:
+  #   sharegpt: download from huggingface
+  #   Others are generated synthetically
+
+# Output configuration
+output:
+  dir: ./benchmark_results
+  results_file: benchmark_results.jsonl
+
+# Kubernetes configuration (for manifests stage)
+kubernetes:
+  namespace: benchmark
+  image: vllm/vllm-openai:latest
+  model_path: /models
+  storage_class: standard
+  results_pvc: benchmark-results
+  shared_memory_size: 16Gi
+  gpu_resource_key: nvidia.com/gpu
+
+# SLO defaults (override per-suite in sweep dimensions)
+slo_defaults:
+  ttft_slo_ms: 250
+  tpot_slo_ms: 100
+  attainment_target_pct: 90
+
+# Logging
+log_level: INFO
